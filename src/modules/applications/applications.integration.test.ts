@@ -25,6 +25,9 @@ const thin = randomUUID();
 const companyId = randomUUID();
 const jobId = randomUUID();
 const closedJobId = randomUUID();
+const raceJobId = randomUUID();
+const importedJobId = randomUUID();
+const reapplyJobId = randomUUID();
 
 const notices: { type: string; recipientIds: readonly string[] }[] = [];
 const audits: AuditEntry[] = [];
@@ -107,7 +110,13 @@ beforeAll(async () => {
   await db.execute(sql`
     insert into public.jobs (id, company_id, created_by, title, description, category, employment_type, work_format, application_method, status, published_at)
     values (${jobId}, ${companyId}, ${owner}, 'React engineer', ${description}, 'engineering', 'full_time', 'remote', 'internal', 'published', now()),
-           (${closedJobId}, ${companyId}, ${owner}, 'Closed role', ${description}, 'engineering', 'full_time', 'remote', 'internal', 'closed', now())
+           (${closedJobId}, ${companyId}, ${owner}, 'Closed role', ${description}, 'engineering', 'full_time', 'remote', 'internal', 'closed', now()),
+           (${raceJobId}, ${companyId}, ${owner}, 'Race role', ${description}, 'engineering', 'full_time', 'remote', 'internal', 'published', now()),
+           (${reapplyJobId}, ${companyId}, ${owner}, 'Reapply role', ${description}, 'engineering', 'full_time', 'remote', 'internal', 'published', now())
+  `);
+  await db.execute(sql`
+    insert into public.jobs (id, company_id, created_by, title, description, category, employment_type, work_format, application_method, application_url, source, status, published_at, imported_at)
+    values (${importedJobId}, ${companyId}, ${owner}, 'Imported role', ${description}, 'engineering', 'full_time', 'remote', 'external_url', 'https://example.com/apply', 'imported', 'published', now(), now())
   `);
 });
 
@@ -173,5 +182,47 @@ describe("applications in Postgres", () => {
     expect(history.map((row) => row.to_status)).toEqual(
       expect.arrayContaining(["applied", "viewed", "shortlisted", "interview", "withdrawn"]),
     );
+  });
+
+  it("lets exactly one of two concurrent applies win; the other gets 409 ALREADY_APPLIED", async () => {
+    const raced = await Promise.allSettled([
+      applyToJob(candidate, { jobId: raceJobId, coverNote: null }),
+      applyToJob(candidate, { jobId: raceJobId, coverNote: null }),
+    ]);
+    const won = raced.filter((row) => row.status === "fulfilled");
+    const lost = raced.filter((row): row is PromiseRejectedResult => row.status === "rejected");
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect(lost[0]!.reason).toMatchObject({ status: 409, code: "ALREADY_APPLIED" });
+    const rows = await getDb().execute<{ n: number }>(
+      sql`select count(*)::int as n from public.applications where job_id = ${raceJobId} and candidate_id = ${candidate}`,
+    );
+    expect(Number(rows[0]?.n)).toBe(1);
+  });
+
+  it("refuses an imported job without creating an application row", async () => {
+    await expect(applyToJob(candidate, { jobId: importedJobId, coverNote: null })).rejects.toMatchObject({
+      status: 422,
+      code: "EXTERNAL_APPLY",
+      details: { externalUrl: "https://example.com/apply" },
+    });
+    const rows = await getDb().execute<{ n: number }>(
+      sql`select count(*)::int as n from public.applications where job_id = ${importedJobId}`,
+    );
+    expect(Number(rows[0]?.n)).toBe(0);
+  });
+
+  it("allows one reapply after a withdraw, then refuses with 409 REAPPLY_LIMIT", async () => {
+    const first = await applyToJob(candidate, { jobId: reapplyJobId, coverNote: null });
+    expect(first.reapplyCount).toBe(0);
+    await withdrawOwnApplication(candidate, first.id);
+    const again = await applyToJob(candidate, { jobId: reapplyJobId, coverNote: null });
+    expect(again.status).toBe("applied");
+    expect(again.reapplyCount).toBe(1);
+    await withdrawOwnApplication(candidate, again.id);
+    await expect(applyToJob(candidate, { jobId: reapplyJobId, coverNote: null })).rejects.toMatchObject({
+      status: 409,
+      code: "REAPPLY_LIMIT",
+    });
   });
 });
