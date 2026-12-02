@@ -68,7 +68,8 @@ const profile = (id: string): CandidateDto =>
 
 setApplicationsPorts({
   getOwnCandidate: async (id) => (id === candidateId || id === otherCandidateId ? profile(id) : null),
-  findContactEmail: async (id) => (id === candidateId ? contactEmail : null),
+  findContactEmail: async (id) =>
+    id === candidateId ? contactEmail : id === otherCandidateId ? "grace@example.com" : null,
   getOwnContacts: async (id) =>
     id === candidateId
       ? { email: contactEmail, phone: null, telegram: null, linkedinUrl: null, websiteUrl: null, extra: {} }
