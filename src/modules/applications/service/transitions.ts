@@ -1,24 +1,12 @@
 import { errorCodes, HttpError } from "@intgetion/kit";
 
-/** Section 4.2. Terminal statuses have no outgoing edge. */
-export const APPLICATION_STATUSES = [
-  "applied",
-  "viewed",
-  "shortlisted",
-  "interview",
-  "offer",
-  "hired",
-  "rejected",
-  "withdrawn",
-] as const;
+import { type ApplicationStatus } from "../status";
 
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
-
-export const TERMINAL_APPLICATION_STATUSES = [
-  "hired",
-  "rejected",
-  "withdrawn",
-] as const satisfies readonly ApplicationStatus[];
+export {
+  APPLICATION_STATUSES,
+  TERMINAL_APPLICATION_STATUSES,
+  type ApplicationStatus,
+} from "../status";
 
 export type TransitionActor = "employer" | "candidate";
 

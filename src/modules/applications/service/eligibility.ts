@@ -1,4 +1,4 @@
-import { publicHttpUrl } from "@intgetion/companies";
+import { publicHttpUrl } from "@intgetion/companies/company-mark";
 import { profileCompleteness, type CompletenessInput, type CompletenessPart } from "@intgetion/candidates";
 import { errorCodes, HttpError } from "@intgetion/kit";
 import type { ApplicationStatus } from "./transitions";

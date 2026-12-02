@@ -1,6 +1,6 @@
 {
   "name": "@intgetion/applications",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Applications for INTGETION JOB LIST: applying, eligibility, the status pipeline, employer views and contact reveals.",
   "license": "UNLICENSED",
   "type": "module",
@@ -8,7 +8,8 @@
     ".": "./src/modules/applications/service/index.ts",
     "./ports": "./src/ports.ts",
     "./server": "./src/server/app.ts",
-    "./db": "./src/db/owned.ts"
+    "./db": "./src/db/owned.ts",
+    "./status": "./src/modules/applications/status.ts"
   },
   "scripts": {
     "dev": "tsx watch src/server/main.ts",
@@ -18,13 +19,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@intgetion/kit": "github:theonyxiesss/intgetion-kit#v0.4.0",
+    "@intgetion/kit": "github:theonyxiesss/intgetion-kit#v0.4.2",
     "drizzle-orm": "^0.45.3",
     "pino": "10.4.0",
     "postgres": "^3.4.9",
     "tsx": "^4.20.0",
     "zod": "^4.6.5",
-    "@intgetion/companies": "github:theonyxiesss/intgetion-companies#v0.1.2",
+    "@intgetion/companies": "github:theonyxiesss/intgetion-companies#v0.1.3",
     "@intgetion/candidates": "github:theonyxiesss/intgetion-candidates#v0.1.2"
   },
   "devDependencies": {
